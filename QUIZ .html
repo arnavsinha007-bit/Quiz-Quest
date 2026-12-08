@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Quest</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:Segoe UI,Arial,sans-serif}
+body{min-height:100vh;background:linear-gradient(135deg,#1b1145,#2d1b69,#0f3b6e);color:#fff;overflow-x:hidden}
+/* ---------- moving objects ---------- */
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.float{position:absolute;bottom:-80px;font-size:34px;opacity:.35;animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-120vh) rotate(360deg)}}
+.logo{display:inline-block;animation:bounce 2s ease-in-out infinite}
+@keyframes bounce{50%{transform:translateY(-10px)}}
+main{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:20px}
+.card{background:rgba(255,255,255,.12);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:26px;margin:16px 0;animation:pop .4s}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+h1{font-size:44px;text-align:center;letter-spacing:3px}
+h2{margin-bottom:12px}
+p.sub{text-align:center;opacity:.8;margin-bottom:14px}
+input{width:100%;padding:12px;margin:6px 0;border:none;border-radius:10px;font-size:16px}
+button{cursor:pointer;border:none;border-radius:12px;padding:12px 20px;font-size:16px;font-weight:700;color:#fff;background:linear-gradient(90deg,#ff3d81,#ff8a00);transition:.2s}
+button:hover{transform:translateY(-3px) scale(1.04);box-shadow:0 6px 18px rgba(255,138,0,.5)}
+.full{width:100%;margin-top:8px}
+.ghost{background:rgba(255,255,255,.18)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.topic{text-align:center;padding:22px;border-radius:16px;cursor:pointer;background:rgba(255,255,255,.15);transition:.25s}
+.topic:hover{transform:translateY(-6px) rotate(-1.5deg);background:rgba(255,255,255,.28)}
+.topic .ic{font-size:44px}
+.bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.pill{background:rgba(0,0,0,.35);padding:6px 14px;border-radius:30px;font-weight:700}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;background:rgba(255,255,255,.16)}
+.opt.good{background:#1fb86a!important}
+.opt.bad{background:#e0394f!important;animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.prog{height:10px;background:rgba(255,255,255,.2);border-radius:10px;overflow:hidden;margin:10px 0}
+.prog div{height:100%;background:linear-gradient(90deg,#00e5ff,#7cff6b);transition:width .4s}
+.why{margin-top:12px;padding:12px;border-radius:12px;background:rgba(0,0,0,.3)}
+.badge{display:inline-block;margin:5px;padding:8px 14px;border-radius:30px;background:rgba(0,0,0,.3)}
+.badge.on{background:linear-gradient(90deg,#ffd200,#ff8a00);color:#222;font-weight:700;animation:bounce 2s infinite}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;text-align:left}
+.hide{display:none}
+.conf{position:fixed;top:-20px;width:10px;height:14px;z-index:5;animation:fall 1.6s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+</head>
+
+<body>
+<div id="bg"></div>
+<main>
+
+<!-- LOGIN PAGE -->
+<section id="loginPage">
+  <h1><span class="logo">🧠</span> QUIZ QUEST</h1>
+  <p class="sub">Learn · Play · Earn rewards</p>
+  <div class="card">
+    <h2 id="loginTitle">Login</h2>
+    <input id="user" placeholder="Username">
+    <input id="pass" type="password" placeholder="Password">
+    <button class="full" onclick="submitLogin()">Continue</button>
+    <p class="sub" style="margin-top:12px">
+      <a href="#" style="color:#7cf" onclick="toggleMode();return false" id="modeLink">New here? Create an account</a>
+    </p>
+    <p id="msg" style="text-align:center;color:#ffd200"></p>
+  </div>
+</section>
+
+<!-- HOME PAGE -->
+<section id="homePage" class="hide">
+  <div class="card bar">
+    <div><b id="hello"></b></div>
+    <div><span class="pill" id="pts">⭐ 0</span> <span class="pill" id="coins">🪙 0</span> <button class="ghost" onclick="logout()">Logout</button></div>
+  </div>
+  <div class="card">
+    <h2>Choose a topic</h2>
+    <div class="grid" id="topics"></div>
+  </div>
+  <div class="card">
+    <h2>👥 Play with friends</h2>
+    <p class="sub" style="text-align:left">⚔️ <b>Challenge:</b> paste a friend's code to beat their score</p>
+    <input id="joinCode" placeholder="Paste challenge code (QQ-...)">
+    <button class="full" onclick="joinChallenge()">Accept challenge</button>
+    <p class="sub" style="text-align:left;margin-top:16px">🎮 <b>Party mode:</b> take turns on this device</p>
+    <input id="partyNames" placeholder="Names, e.g. Arnav, Rahul, Sneha">
+    <select id="partyTopic" style="width:100%;padding:12px;margin:6px 0;border-radius:10px;font-size:16px"></select>
+    <button class="full" onclick="startParty()">Start party</button>
+    <p id="joinMsg" style="color:#ffd200;margin-top:8px"></p>
+  </div>
+  <div class="card"><h2>🏆 Rewards</h2><div id="badges"></div></div>
+  <div class="card"><h2>🥇 Leaderboard</h2><table id="board"></table></div>
+</section>
+
+<!-- QUIZ PAGE -->
+<section id="quizPage" class="hide">
+  <div class="card">
+    <div class="bar"><b id="qTopic"></b><span class="pill" id="qScore">⭐ 0</span><span class="pill" id="streak">🔥 0</span></div>
+    <div class="prog"><div id="progBar"></div></div>
+    <h2 id="qText"></h2>
+    <div id="opts"></div>
+    <div id="why" class="why hide"></div>
+    <button class="full hide" id="nextBtn" onclick="next()">Next →</button>
+  </div>
+</section>
+
+<!-- RESULT PAGE -->
+<section id="resultPage" class="hide">
+  <div class="card" style="text-align:center">
+    <h1 id="rEmoji">🎉</h1>
+    <h2 id="rText"></h2>
+    <p id="rInfo" class="sub"></p>
+    <div id="rBtns"></div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ============ 1. QUESTIONS (easy to edit!) ============
+   Each line: "question|RIGHT answer|wrong|wrong|wrong|explanation"
+   Always write the RIGHT answer first. The site shuffles the options. */
+const RAW = {
+cpp:["C++","⚙️",[
+"Which header is needed for cout?|<iostream>|<stdio.h>|<string>|<math.h>|<iostream> gives you cin and cout.",
+"Which statement prints output in C++?|cout <<|print()|echo|input()|cout with << prints to the screen.",
+"Which keyword makes a class?|class|object|make|define|The class keyword creates a class.",
+"Which symbol ends a statement?|;|.|:|,|A semicolon ends a statement.",
+"Which starts a single-line comment?|//|##|<!--|**|// starts a comment line.",
+"Which data type stores a whole number?|int|float|char|bool|int stores whole numbers like 5.",
+"Which data type stores true or false?|bool|int|char|float|bool holds true or false.",
+"Which function does a C++ program start from?|main()|start()|begin()|run()|Execution begins at main().",
+"What does cin do?|Takes input|Prints text|Ends the program|Makes a loop|cin reads input from the keyboard.",
+"What does a for loop do?|Repeats code|Stores data|Prints a line|Ends a class|A for loop repeats code many times.",
+"What is 5 + 3 in C++?|8|53|2|15|+ adds numbers, so 5 + 3 is 8.",
+"Which keyword sends a value back from a function?|return|give|back|send|return gives a value back.",
+"Which symbol means AND in a condition?|&&|&|and|+|&& is true only if both sides are true.",
+"Which type stores text?|string|text|word|num|string stores text like 'hello'.",
+"What is the index of the first array item?|0|1|-1|2|Arrays start counting from 0."]],
+c:["C Language","🔧",[
+"Which function prints text in C?|printf()|cout|show()|write()|printf() prints output.",
+"Which header is needed for printf?|<stdio.h>|<iostream>|<math.h>|<string>|stdio.h means standard input output.",
+"Which function takes input in C?|scanf()|cin|input()|get()|scanf() reads input.",
+"Which symbol ends a statement?|;|.|:|,|A semicolon ends each statement.",
+"Where does a C program start?|main()|start()|first()|run()|Execution always begins at main().",
+"Which format specifier is for int?|%d|%f|%c|%s|%d prints an integer.",
+"Which format specifier is for a character?|%c|%d|%f|%s|%c prints a single character.",
+"Which data type stores decimals?|float|int|char|void|float stores numbers like 3.14.",
+"Which of these is a loop?|while|if|switch|break|while repeats as long as the condition is true.",
+"Which starts a multi-line comment?|/*|//|##|<!--|/* ... */ makes a block comment.",
+"Which keyword stops a loop?|break|halt|end|stop|break exits the loop.",
+"Which operator gives the remainder?|%|/|*|+|% gives the remainder: 7 % 2 is 1.",
+"Which keyword returns a value?|return|back|give|out|return sends a value back.",
+"How many bytes is a char usually?|1|2|4|8|A char is usually 1 byte.",
+"Which makes an array of 5 ints?|int a[5];|int a(5);|array a;|int a<5>;|Square brackets make arrays."]],
+web:["Web Basics","🌐",[
+"What does HTML stand for?|Hyper Text Markup Language|High Tech Modern Language|Home Tool Markup Language|Hyper Transfer Link|HTML builds the structure of a page.",
+"Which language styles a web page?|CSS|HTML|SQL|C|CSS controls colours, fonts and layout.",
+"Which language makes pages interactive?|JavaScript|CSS|XML|Markdown|JavaScript reacts to clicks and actions.",
+"Which tag is the biggest heading?|<h1>|<h6>|<head>|<title>|<h1> is the largest heading.",
+"Which tag makes a link?|<a>|<link>|<url>|<p>|<a href> creates a link.",
+"Which tag adds an image?|<img>|<image>|<pic>|<src>|<img src> shows a picture.",
+"Which tag makes a paragraph?|<p>|<para>|<text>|<br>|<p> holds a paragraph of text.",
+"Which CSS property changes text colour?|color|font-size|margin|display|color sets the text colour.",
+"Which symbol selects an id in CSS?|#|.|*|&|#name selects an id; .name selects a class.",
+"Which tag makes a numbered list?|<ol>|<ul>|<li>|<dl>|ol means ordered list.",
+"Which keyword makes a variable in JS?|let|make|dim|string|let creates a variable.",
+"Which JS function shows a popup?|alert()|popup()|msg()|show()|alert() shows a message box.",
+"Which tag sets the browser tab title?|<title>|<h1>|<meta>|<body>|<title> text appears on the tab.",
+"Which CSS property sets background colour?|background-color|bgcolor|color-back|back|background-color fills the background.",
+"What does CSS stand for?|Cascading Style Sheets|Creative Style System|Computer Style Sheets|Colorful Style Sheets|CSS = Cascading Style Sheets."]],
+py:["Python","🐍",[
+"Which function prints text?|print()|echo|cout|show()|print() shows output.",
+"Which symbol starts a comment?|#|//|/*|--|# starts a Python comment.",
+"Which function takes input?|input()|scanf()|cin|read()|input() reads what you type.",
+"What is 2 ** 3?|8|6|5|9|** is power: 2 to the power 3 is 8.",
+"Which one is a list?|[1, 2, 3]|(1, 2, 3)|<1, 2, 3>|/1, 2, 3/|Square brackets make a list.",
+"Which keyword defines a function?|def|func|function|define|def creates a function.",
+"Which keyword loops over items?|for|loop|each|repeat|for goes through items one by one.",
+"What does len('cat') give?|3|2|1|4|len counts the letters: 3.",
+"Which type is True or False?|bool|int|str|float|bool holds True or False.",
+"What marks code blocks in Python?|Indentation|Semicolons|Curly braces|Tags|Python uses indentation (spaces).",
+"Which extension do Python files use?|.py|.pt|.python|.pyt|Python files end with .py.",
+"Which converts text to an integer?|int()|str()|len()|num()|int('5') gives 5.",
+"Which operator checks equality?|==|=|=>|:=|== compares; = assigns.",
+"Which method adds to a list?|append()|put()|push()|join()|append() adds an item at the end.",
+"What is 10 // 3?|3|3.33|4|1|// is floor division, so the answer is 3."]],
+comp:["Computer Basics","💻",[
+"What does CPU stand for?|Central Processing Unit|Computer Power Unit|Central Program Unit|Core Print Unit|The CPU is the brain of the computer.",
+"Which is an input device?|Keyboard|Monitor|Printer|Speaker|A keyboard sends data in.",
+"Which is an output device?|Monitor|Mouse|Keyboard|Scanner|A monitor shows output.",
+"What does RAM stand for?|Random Access Memory|Read And Move|Run All Memory|Rapid Active Machine|RAM is fast temporary memory.",
+"Which is an operating system?|Windows|Chrome|Google|Intel|Windows runs the computer.",
+"How many bits are in 1 byte?|8|4|2|16|1 byte = 8 bits.",
+"Which shortcut copies text?|Ctrl + C|Ctrl + V|Ctrl + X|Ctrl + Z|Ctrl + C copies.",
+"Which shortcut pastes text?|Ctrl + V|Ctrl + C|Ctrl + S|Ctrl + P|Ctrl + V pastes.",
+"What do we use to browse the internet?|Web browser|Compiler|Spreadsheet|BIOS|Chrome and Edge are browsers.",
+"What does WWW stand for?|World Wide Web|World Wide Wire|Web World Window|Wide Web World|WWW = World Wide Web.",
+"What does USB stand for?|Universal Serial Bus|United System Board|Universal Speed Box|Unique Serial Byte|USB connects devices.",
+"Which memory is the fastest?|RAM|Hard disk|Pen drive|CD|RAM is much faster than storage.",
+"Which is a programming language?|Python|Windows|Chrome|Excel|Python is used to write programs.",
+"What does URL stand for?|Uniform Resource Locator|Universal Run Line|User Resource Link|Unique Reader Language|A URL is a web address.",
+"Which shortcut undoes an action?|Ctrl + Z|Ctrl + S|Ctrl + P|Ctrl + A|Ctrl + Z undoes the last action."]],
+ai:["AI & ML","🤖",[
+"What does AI stand for?|Artificial Intelligence|Automatic Internet|Advanced Input|Active Interface|AI = Artificial Intelligence.",
+"What does ML stand for?|Machine Learning|Main Logic|Mobile Language|Memory Loop|ML = Machine Learning.",
+"Which language is most popular for AI?|Python|HTML|CSS|SQL|Python has the best AI libraries.",
+"What does a model learn from?|Data|Colours|Paper|Wires|Models learn patterns from data.",
+"Which is an AI chatbot?|Claude|Excel|Paint|Notepad|Claude is an AI assistant.",
+"Learning from labelled examples is called?|Supervised learning|Random learning|Hand learning|Cloud learning|Labels act like a teacher.",
+"What are neural networks inspired by?|The human brain|Cars|Books|Rivers|They copy how brain cells connect.",
+"Which Python library is for ML?|scikit-learn|jQuery|Bootstrap|React|scikit-learn offers many ML tools.",
+"Computer vision lets a computer...|See images|Cook food|Charge phones|Print paper|It understands photos and videos.",
+"Which is a phone voice assistant?|Siri|Calculator|Gallery|Clock|Siri uses AI to understand speech.",
+"What is a dataset?|A collection of data|A screen|A keyboard|A cable|Models train on datasets.",
+"Predicting a number like house price is?|Regression|Printing|Sorting|Deleting|Regression predicts numbers.",
+"What does NLP stand for?|Natural Language Processing|New Line Program|Network Link Protocol|Null Logic Process|NLP helps computers understand text.",
+"Which company made ChatGPT?|OpenAI|Intel|Nokia|Adobe|ChatGPT is made by OpenAI.",
+"Training means...|Teaching a model with data|Turning it off|Deleting data|Printing code|Training adjusts the model using data."]],
+gk:["General Knowledge","🌍",[
+"Which is the largest ocean?|Pacific Ocean|Atlantic Ocean|Indian Ocean|Arctic Ocean|The Pacific covers a third of Earth.",
+"What is the capital of India?|New Delhi|Mumbai|Nagpur|Kolkata|New Delhi is India's capital.",
+"What is India's national animal?|Tiger|Lion|Elephant|Deer|The tiger is the national animal.",
+"Who is the Father of the Nation (India)?|Mahatma Gandhi|Nehru|Patel|Bose|Gandhi led India's freedom movement.",
+"What is India's national bird?|Peacock|Parrot|Sparrow|Crow|The peacock is the national bird.",
+"Which is the biggest continent?|Asia|Africa|Europe|Australia|Asia is the largest continent.",
+"The Taj Mahal is in which city?|Agra|Delhi|Jaipur|Pune|The Taj Mahal is in Agra.",
+"Which country has the Eiffel Tower?|France|Italy|Spain|Germany|The Eiffel Tower is in Paris, France.",
+"How many colours are in a rainbow?|7|5|6|8|Violet to red makes 7 colours.",
+"Which planet is the Red Planet?|Mars|Venus|Jupiter|Saturn|Mars looks red because of iron dust.",
+"When is India's Independence Day?|15 August|26 January|2 October|14 November|India became free on 15 August 1947.",
+"Which is the largest country by area?|Russia|India|USA|Brazil|Russia is the biggest country.",
+"What is India's currency?|Rupee|Dollar|Yen|Euro|India uses the rupee.",
+"Nagpur is famous for which fruit?|Oranges|Apples|Bananas|Grapes|Nagpur is called the Orange City.",
+"Which gas do plants take in?|Carbon dioxide|Oxygen|Nitrogen|Helium|Plants use CO2 for photosynthesis."]]
+};
+// turn the lines above into question objects
+const TOPICS = {};
+for (const k in RAW) TOPICS[k] = {name:RAW[k][0], icon:RAW[k][1],
+  q:RAW[k][2].map(l=>{const p=l.split("|");return [p[0],p.slice(1,5),0,p[5]]})};
+const esc = t => String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+
+/* ============ 2. REWARDS ============ */
+const POINTS_PER_RIGHT = 10;      // points for each right answer
+const STREAK_BONUS = 2;           // extra points per answer in a streak (2+ in a row)
+const BADGES = [                  // [name, points needed]
+  ["🥉 Beginner",100],["🥈 Learner",300],["🥇 Champion",700],["💎 Legend",1500]];
+
+/* ============ 3. SAVE / LOAD (stored in your browser) ============ */
+function load(){try{return JSON.parse(localStorage.getItem("qq_users")||"{}")}catch(e){return {}}}
+function save(u){try{localStorage.setItem("qq_users",JSON.stringify(u))}catch(e){}}
+let users = load(), me = null, mode = "login";
+
+/* ============ 4. LOGIN ============ */
+function toggleMode(){
+  mode = mode==="login"?"register":"login";
+  loginTitle.textContent = mode==="login"?"Login":"Create account";
+  modeLink.textContent = mode==="login"?"New here? Create an account":"Have an account? Login";
+  msg.textContent="";
+}
+function submitLogin(){
+  const n=user.value.trim(), p=pass.value;
+  if(!n||!p){msg.textContent="Enter username and password";return}
+  users = load();
+  if(mode==="register"){
+    if(users[n]){msg.textContent="Username already taken";return}
+    users[n]={pass:p,points:0,coins:0,played:0};
+    save(users);
+  } else if(!users[n]||users[n].pass!==p){
+    msg.textContent="Wrong username or password";return
+  }
+  me=n; try{sessionStorage.setItem("qq_me",n)}catch(e){}
+  showHome();
+}
+function logout(){me=null;try{sessionStorage.removeItem("qq_me")}catch(e){}show("loginPage")}
+
+/* ============ 5. PAGES ============ */
+function show(id){
+  ["loginPage","homePage","quizPage","resultPage"].forEach(p=>document.getElementById(p).classList.toggle("hide",p!==id));
+}
+function showHome(){
+  users=load(); const u=users[me];
+  hello.textContent="👋 Hi, "+me+"!";
+  pts.textContent="⭐ "+u.points; coins.textContent="🪙 "+u.coins;
+  topics.innerHTML=Object.keys(TOPICS).map(k=>
+    `<div class="topic" onclick="openTopic('${k}')"><div class="ic">${TOPICS[k].icon}</div><h3>${TOPICS[k].name}</h3><small>${TOPICS[k].q.length} questions</small></div>`).join("");
+  badges.innerHTML=BADGES.map(b=>`<span class="badge ${u.points>=b[1]?"on":""}">${b[0]} (${b[1]} pts)</span>`).join("");
+  const rows=Object.entries(users).sort((a,b)=>b[1].points-a[1].points).slice(0,5);
+  board.innerHTML="<tr><th>#</th><th>Player</th><th>Points</th></tr>"+rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r[0]}</td><td>${r[1].points}</td></tr>`).join("");
+  partyTopic.innerHTML=Object.keys(TOPICS).map(k=>`<option value="${k}">${TOPICS[k].name}</option>`).join("");
+  if(pending){joinCode.value=pending;pending="";joinMsg.textContent="🎯 A friend sent you a challenge! Press Accept."}
+  show("homePage");
+}
+
+/* ============ 6. QUIZ ============ */
+let cur={}, idx=0, score=0, streakN=0, right=0, locked=false;
+function openTopic(key){
+  cur={key,list:[...TOPICS[key].q].sort(()=>Math.random()-.5)};
+  idx=0;score=0;streakN=0;right=0;
+  qTopic.textContent=TOPICS[key].icon+" "+TOPICS[key].name+(party?" · 👤 "+party.names[party.i]:"");
+  show("quizPage"); showQ();
+}
+function showQ(){
+  locked=false;
+  const q=cur.list[idx];
+  cur.opts=[...q[1]].sort(()=>Math.random()-.5); cur.ans=cur.opts.indexOf(q[1][0]);
+  qText.textContent=(idx+1)+". "+q[0];
+  progBar.style.width=(idx/cur.list.length*100)+"%";
+  qScore.textContent="⭐ "+score; streak.textContent="🔥 "+streakN;
+  why.classList.add("hide"); nextBtn.classList.add("hide");
+  opts.innerHTML=cur.opts.map((o,i)=>`<button class="opt" onclick="pick(${i},this)">${"ABCD"[i]}&nbsp;&nbsp; ${esc(o)}</button>`).join("");
+}
+function pick(i,btn){
+  if(locked)return; locked=true;
+  const q=cur.list[idx], all=[...opts.children];
+  all[cur.ans].classList.add("good");
+  if(i===cur.ans){
+    streakN++; right++;
+    const gain=POINTS_PER_RIGHT+STREAK_BONUS*Math.min(streakN-1,4);
+    score+=gain;
+    why.innerHTML=`✅ <b>Right! +${gain} points</b><br>${esc(q[3])}`;
+    confetti();
+  } else {
+    btn.classList.add("bad"); streakN=0;
+    why.innerHTML=`❌ <b>Not quite.</b><br>${esc(q[3])}`;
+  }
+  qScore.textContent="⭐ "+score; streak.textContent="🔥 "+streakN;
+  why.classList.remove("hide");
+  nextBtn.textContent = idx===cur.list.length-1?"Finish ✔":"Next →";
+  nextBtn.classList.remove("hide");
+}
+function next(){ idx++; idx<cur.list.length?showQ():finish(); }
+
+let party=null, challenge=null, pending=location.hash.startsWith("#QQ-")?location.hash.slice(1):"";
+const link=()=>/^https?:/.test(location.protocol)?location.origin+location.pathname:"";
+
+function finish(){
+  const total=cur.list.length;
+  rEmoji.textContent=right===total?"🏆":right>=total*0.6?"🎉":"💪";
+  rText.textContent=`You got ${right} / ${total} right`;
+  let info=`+${score} points`, btns="";
+  if(party){                                   // ---- party mode (same device)
+    party.scores.push({n:party.names[party.i],s:score,r:right});
+    if(party.i<party.names.length-1){
+      party.i++; rText.textContent=party.scores.at(-1).n+": "+score+" points";
+      info=`Pass the device to <b>${esc(party.names[party.i])}</b>`;
+      btns=`<button onclick="openTopic(party.key)">▶ ${esc(party.names[party.i])}'s turn</button>`;
+    } else {
+      const r=[...party.scores].sort((a,b)=>b.s-a.s);
+      rEmoji.textContent="🏆"; rText.textContent=r[0].n+" wins!";
+      info=r.map((x,i)=>`${["🥇","🥈","🥉"][i]||"▫️"} ${esc(x.n)} — ${x.s} pts (${x.r}/${total})`).join("<br>");
+      party=null; btns=`<button class="ghost" onclick="showHome()">⌂ Home</button>`;
+    }
+    rInfo.innerHTML=info; rBtns.innerHTML=btns; show("resultPage"); return;
+  }
+  users=load(); const u=users[me], before=u.points;
+  const coinsWon=right*2+(right===total?10:0);   // perfect round = +10 bonus coins
+  u.points+=score; u.coins+=coinsWon; u.played++; save(users);
+  info+=` · +${coinsWon} coins`;
+  const nb=BADGES.filter(b=>before<b[1]&&u.points>=b[1]).map(b=>b[0]);
+  if(nb.length) info+=`<br><b>🎁 New badge unlocked: ${nb.join(", ")}</b>`;
+  if(challenge){                               // ---- friend challenge result
+    const w=score>challenge.s?"You beat":score===challenge.s?"You drew with":"You lost to";
+    info+=`<br><br><b>⚔️ ${w} ${esc(challenge.n)}!</b><br>You ${score} vs ${esc(challenge.n)} ${challenge.s}`;
+    challenge=null;
+  }
+  rInfo.innerHTML=info;
+  rBtns.innerHTML=`<button onclick="openTopic(cur.key)">↻ Play again</button>
+    <button onclick="shareScore()">📤 Challenge a friend</button>
+    <button class="ghost" onclick="showHome()">⌂ Home</button>`;
+  show("resultPage");
+  if(right>=total*0.6)for(let i=0;i<3;i++)setTimeout(confetti,i*300);
+}
+
+/* ============ 6b. FRIENDS: share + challenge + party ============ */
+function makeCode(){return "QQ-"+btoa(unescape(encodeURIComponent(JSON.stringify({t:cur.key,n:me,s:score}))))}
+function shareScore(){
+  const code=makeCode(), url=link()?link()+"#"+code:"";
+  const text=`🧠 I scored ${score} points in ${TOPICS[cur.key].name} on Quiz Quest! Can you beat me?\n${url?url:"Open Quiz Quest and paste this code: "+code}`;
+  if(navigator.share){navigator.share({text}).catch(()=>{});return}
+  window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");
+  try{navigator.clipboard.writeText(text)}catch(e){}
+}
+function joinChallenge(){
+  try{
+    const c=JSON.parse(decodeURIComponent(escape(atob(joinCode.value.trim().replace(/^#/,"").slice(3)))));
+    if(!TOPICS[c.t])throw 0;
+    challenge=c; party=null; joinCode.value=""; openTopic(c.t);
+  }catch(e){joinMsg.textContent="That code is not valid. Ask your friend to send it again."}
+}
+function startParty(){
+  const names=partyNames.value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,6);
+  if(names.length<2){joinMsg.textContent="Type at least 2 names, separated by commas.";return}
+  party={names,i:0,key:partyTopic.value,scores:[]}; challenge=null;
+  openTopic(party.key);
+}
+
+/* ============ 7. EFFECTS ============ */
+function confetti(){
+  const cols=["#ff3d81","#ffd200","#00e5ff","#7cff6b","#ff8a00"];
+  for(let i=0;i<30;i++){
+    const d=document.createElement("div"); d.className="conf";
+    d.style.left=Math.random()*100+"vw"; d.style.background=cols[i%5];
+    d.style.animationDelay=Math.random()*.4+"s";
+    document.body.appendChild(d); setTimeout(()=>d.remove(),2200);
+  }
+}
+// floating background objects
+const icons=["{ }","</>","#","⭐","?","C++","💡","🚀","1010","🎮"];
+for(let i=0;i<18;i++){
+  const f=document.createElement("div"); f.className="float";
+  f.textContent=icons[i%icons.length];
+  f.style.left=Math.random()*100+"vw";
+  f.style.fontSize=(20+Math.random()*30)+"px";
+  f.style.animationDuration=(10+Math.random()*14)+"s";
+  f.style.animationDelay=(-Math.random()*20)+"s";
+  bg.appendChild(f);
+}
+
+// stay logged in on refresh
+try{const s=sessionStorage.getItem("qq_me"); if(s&&load()[s]){me=s;showHome()}else show("loginPage")}catch(e){show("loginPage")}
+</script>
+</body>
+</html>
